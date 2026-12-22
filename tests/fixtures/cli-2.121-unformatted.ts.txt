@@ -1,0 +1,57 @@
+
+export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
+
+export type Database = {
+  
+  "shop": {
+          Tables: {
+            "items": {
+                  Row: {
+                    "id": number,"name": string,"price_cents": number,"user-id": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "id"?: number,"name": string,"price_cents"?: number,"user-id"?: string | null
+                  }
+                  Update: {
+                    "id"?: number,"name"?: string,"price_cents"?: number,"user-id"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                }
+          }
+          Views: {
+            "cheap_items": {
+                  Row: {
+                    "id": number | null,"name": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                           "id"?: number | null,"name"?: string | null
+                         }
+                        Update: {
+                           "id"?: number | null,"name"?: string | null
+                         }
+                        Relationships: [
+                    
+                  ]
+                }
+          }
+          Functions: {
+            "total_cents":
+{ Args: { "item_ids": (number)[] }; Returns: number
+                           }
+          }
+          Enums: {
+            [_ in never]: never
+          }
+          CompositeTypes: {
+            [_ in never]: never
+          }
+        }
+}
+
+type DatabaseWithoutInternals = Omit<Database, '__InternalSupabase'>
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]

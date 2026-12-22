@@ -1,0 +1,118 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  inventory: {
+    Tables: {
+      items: {
+        Row: {
+          id: number
+          owner_id: number
+          status: Database["inventory"]["Enums"]["user_status"]
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          owner_id: number
+          status?: Database["inventory"]["Enums"]["user_status"]
+        }
+        Update: {
+          id?: number
+          owner_id?: number
+          status?: Database["inventory"]["Enums"]["user_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "items_owner_id_fkey"
+            columns: ["owner_id"]
+            referencedRelation: "users"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      users: {
+        Row: {
+          id: number
+          public_user_id: number | null
+          status: Database["inventory"]["Enums"]["user_status"] | null
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          public_user_id?: number | null
+          status?: Database["inventory"]["Enums"]["user_status"] | null
+        }
+        Update: {
+          id?: number
+          public_user_id?: number | null
+          status?: Database["inventory"]["Enums"]["user_status"] | null
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      [_ in never]: never
+    }
+    Enums: {
+      user_status: "STOCKED" | "DISCONTINUED"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+  public: {
+    Tables: {
+      category: {
+        Row: {
+          id: number
+          name: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          name: string
+        }
+        Update: {
+          id?: number
+          name?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      a_view: {
+        Row: {
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number | null
+        }
+        Update: {
+          id?: number | null
+        }
+        Relationships: []
+      }
+    }
+    Functions: {
+      add_interval_to_duration: {
+        Args: { additional_interval: string; base_duration: string }
+        Returns: string
+      }
+      blurb: {
+        Args: { "": Database["public"]["Tables"]["todos"]["Row"] }
+        Returns: {
+          error: true
+        } & "the function public.blurb with parameter or with a single unnamed json/jsonb parameter, but no matches were found in the schema cache"
+      }
+    }
+  }
+}
