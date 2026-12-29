@@ -33,10 +33,13 @@ After, with `COMMENT ON TABLE shop.items IS 'Things for sale. One row per SKU.'`
 pipx install git+https://github.com/phillipabell/gen-types-comments
 
 # 2. Generate types as usual, export the comments, add them as JSDoc.
-supabase gen types typescript --db-url "$DATABASE_URL" --schema public > types.ts   # list every schema whose comments you want
+supabase gen types typescript --remote="$DATABASE_URL" --schema public > types.ts   # list every schema whose comments you want
 gen-types-comments --print-sql | psql "$DATABASE_URL" -At > comments.json
 gen-types-comments --types types.ts --comments comments.json --out types.documented.ts --strict
 ```
+
+Supabase CLI 3.0 and later take `--remote=<url>`; on CLI 2.x use `--db-url "$DATABASE_URL"` instead. CLI 3.8.0 still accepts `--db-url`, with a
+warning that v4 removes it.
 
 `--print-sql` prints `comments.sql` (kept identical by a test), so the install needs nothing else from this repo.
 Without installing: `python3 jsdoc_comments.py ...` takes the same arguments.
@@ -74,6 +77,7 @@ production Supabase project.
 | Same, after prettier 3.3.3 | **measured** (same run): the same 18 documented properties, 0 lines removed |
 | Same end-to-end run on Supabase CLI 3.7.0 (generator `@supabase/postgrest-typegen` 0.11.0, which adds a `ComputedFields` section), throwaway Postgres 17 (Podman), **raw** output | **measured** (2026-12-21, n=1): 1 table, 1 view, 1 function, 15 columns documented, 0 unmatched under `--strict`; 18 JSDoc blocks after (0 before); removing the added blocks and whitespace gives back the input; a second run changes nothing; `tsc --noEmit --strict` (TypeScript 5.6.3) exit 0 |
 | v0.1.1: every comment sits in a schema the types file lacks (the quickstart on a database whose comments are all in `shop`) | **measured** (2026-12-25, n=1, throwaway Postgres 17 in Podman, CLI 3.8.0): a warning naming the skipped schema with a `--schema` hint, exit 1 under `--strict` (0.1.0 exited 0 with nothing documented); with `--schema shop`, 18 of 18, exit 0 |
+| `measure.sh` end to end with the flag each CLI version takes (`--remote` on 3.8.0 and 3.0.0, `--db-url` on 2.122.1), throwaway Postgres 17 (Podman), **raw** output | **measured** (2026-12-29, n=1 each): 18 of 18 comments documented, 0 unmatched under `--strict`; the three output files are byte-identical; removing the added blocks and whitespace gives back the input |
 | A comment line that is a generator directive (`@hasDefault`, `@notNull`, read by postgrest-typegen since 2026-12) | **by design, not measured on a real directive**: a line starting with `@` is written escaped (`\@hasDefault`), like any other leading `@` (unit test) |
 | The parser survives future CLI layout changes | **hypothesis** (held once: 2.122 to 3.7.0, row above): it depends only on the `Database` type's nesting (schema > section > object > Row/Insert/Update > column), which is the public type shape; a change would show as comments that match nothing (`--strict` catches it) |
 
