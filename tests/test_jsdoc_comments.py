@@ -204,3 +204,29 @@ def test_cli_3_7_output_from_the_relocated_generator_is_documented_the_same_way(
     assert _without_jsdoc_and_whitespace(new) == _without_jsdoc_and_whitespace(RAW_37) and new != RAW_37
     twice, rep2 = jc.annotate(new, SHOP)
     assert twice == new and rep2["columns"] == 0
+
+
+def _run(tmp_path, rows, *extra):
+    types, c, o = tmp_path / "t.ts", tmp_path / "c.json", tmp_path / "o.ts"
+    types.write_text(FIXTURE, encoding="utf-8")
+    c.write_text(json.dumps(rows), encoding="utf-8")
+    return jc.main(["--types", str(types), "--comments", str(c), "--out", str(o), *extra])
+
+
+def test_strict_fails_when_every_comment_is_in_a_schema_the_file_lacks(tmp_path, capsys):
+    # quickstart without --schema on a database whose comments sit in `shop`: used to print "documented: 0" and exit 0 under --strict
+    rows = [row("relation", "shop", "items", "Things for sale."), row("relation", "shop", "items", "Primary key.", "id")]
+    assert _run(tmp_path, rows, "--strict") == 1
+    err = capsys.readouterr().err
+    assert "nothing documented" in err and "--schema shop" in err
+
+
+def test_without_strict_the_all_ignored_case_warns_but_exits_0(tmp_path, capsys):
+    assert _run(tmp_path, [row("relation", "shop", "items", "Things for sale.")]) == 0
+    assert "--schema shop" in capsys.readouterr().err
+
+
+def test_strict_still_passes_when_some_comments_land_and_others_are_in_absent_schemas(tmp_path, capsys):
+    rows = [row("relation", "auth", "users", "not in this file"), row("relation", "public", "category", "Cats")]
+    assert _run(tmp_path, rows, "--strict") == 0
+    assert "WARNING" not in capsys.readouterr().err

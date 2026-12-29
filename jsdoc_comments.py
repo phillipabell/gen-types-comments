@@ -30,7 +30,7 @@ import sys
 IDENT_RE = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 SECTIONS_WITH_COLUMNS = ("Tables", "Views")
 COLUMN_PARTS = ("Row", "Insert", "Update")
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 # The comment export, kept identical to comments.sql (a test checks) so a pipx install can print it: `gen-types-comments --print-sql`.
 COMMENTS_SQL = r"""-- comments.sql: every COMMENT ON for tables, views, materialized views, partitioned and foreign tables, their columns, and functions/procedures,
@@ -208,6 +208,7 @@ def annotate(ts: str, rows: list[dict]) -> tuple[str, dict]:
     out.append(ts[prev:])
     # comments of schemas the file does not contain (gen types was run with --schema) are not failures
     report["other_schemas"] = sum(1 for k in comments if k not in used and k[1] not in seen_schemas)
+    report["other_schema_names"] = sorted({k[1] for k in comments if k not in used and k[1] not in seen_schemas})
     report["unmatched"] = sorted(f"{k[1]}.{k[2]}" + (f".{k[3]}" if k[3] else "") + f" ({k[0]})" for k in comments if k not in used and k[1] in seen_schemas)
     return "".join(out), report
 
@@ -229,7 +230,8 @@ def main(argv=None) -> int:
     ap.add_argument("--types", help="the generated .ts file")
     ap.add_argument("--comments", help="comments.json (see comments.sql, or --print-sql)")
     ap.add_argument("--out", help="output file (default: stdout)")
-    ap.add_argument("--strict", action="store_true", help="exit 1 when any comment matched nothing in the file")
+    ap.add_argument("--strict", action="store_true",
+                    help="exit 1 when any comment matched nothing in the file, or when nothing was documented because every comment sits in a schema the file lacks")
     ap.add_argument("--print-sql", action="store_true", help="print the SQL that exports comments.json, then exit")
     ap.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
     a = ap.parse_args(argv)
@@ -255,7 +257,14 @@ def main(argv=None) -> int:
     print(f"documented: {rep['tables']} tables, {rep['views']} views, {rep['functions']} functions, {rep['columns']} columns; "
           f"{rep['skipped_already_documented']} already documented; {len(rep['unmatched'])} comment(s) matched nothing; {rep['other_schemas']} in schemas not in the file (ignored)"
           + (": " + ", ".join(rep["unmatched"][:6]) if rep["unmatched"] else ""), file=sys.stderr)
-    return 1 if (a.strict and rep["unmatched"]) else 0
+    documented = rep["tables"] + rep["views"] + rep["functions"] + rep["columns"] + rep["skipped_already_documented"]
+    nothing_landed = documented == 0 and rep["other_schemas"] > 0
+    if nothing_landed:
+        names = ", ".join(rep["other_schema_names"])
+        flags = " ".join(f"--schema {n}" for n in rep["other_schema_names"])
+        print(f"WARNING: nothing documented; every comment is in a schema the types file lacks ({names}). "
+              f"gen types writes only `public` by default: rerun it with {flags} (add public too if you use it).", file=sys.stderr)
+    return 1 if (a.strict and (rep["unmatched"] or nothing_landed)) else 0
 
 
 if __name__ == "__main__":
